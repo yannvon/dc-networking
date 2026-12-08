@@ -121,6 +121,8 @@ The proposer's timeline, 1 s hops: the full proof as in the first table, and the
 
 With the leaf cutoff at 14 s instead of 18 s (every vote then has 4 to 8 s), the largest hop with a last merge of 2 inputs: 10.5 s on the 32-core EPYC 9355P, 9.1 s on the 8-core Ryzen 7 PRO 8700GE, 6.4 s on the staking mini PC (upper figures).
 
+One hop instead of two (Yann, 2026-12-08: anyone can merge an aggregation subnet's leaf proofs, and 4 selected nodes propagate the merge). A proposer on that subnet merges its 16 leaf proofs itself, so only the leaf proofs travel. It proves the head votes when they are in, at the support cutoff, merges 16 -> 1 when the leaf proofs are in, and adds the head votes in a last merge of 2 inputs, 0.2 s. The largest hop that still keeps k = 3, with the proposer on the same machine as the leaf aggregators: 16.9 s on the 32-core EPYC 9355P, 14.3 s on the 8-core Ryzen 7 PRO 8700GE, 8.8 s on the staking mini PC (upper figures). A proposer that takes the full proof from one of the 4 selected nodes has the two hops of the table above.
+
 Transfers on EIP-7870 links (50/15 Mbit/s): an intermediate aggregator's 16 leaf proofs, 4.85 MB, take 0.78 s per copy to download; a leaf aggregator needs 1.29 s to send its proof to 8 peers.
 
 Per node and slot, one copy (MB = 1,000,000 B):
@@ -173,6 +175,13 @@ In the reference a block becomes an FG source at the support cutoff of the slot 
 |---|---|---|---:|---:|
 | boundary.py's default: a source in its own slot | 25.00, 744 s | 34.91, 1040 s | 68.3% | 7.9% |
 | the reference: a source from the next slot's support cutoff | 26.00, 774 s | 35.09, 1047 s | 68.3% | 11.5% |
+
+The mean over blocks, in its two parts (Yann, 2026-12-08, on Gasper's 16 minutes: "the 16 minutes come from the inclusion delay"). A block waits for the next target, or in Gasper for the next checkpoint, and is final two heights, or two epochs, after that:
+
+| | Mean wait for the next target or checkpoint | Two heights or epochs after it | Mean from a block to finality |
+|---|---:|---:|---:|
+| the strawman's regular path, R = 32, k = 3, p = 0.95 | 12.5 slots = 150 s | 52 slots = 624 s | 64.5 slots = 774 s |
+| Gasper today (boundary.md section 6) | 15.5 slots = 186 s | 64 slots = 768 s | 79.5 slots = 954 s |
 
 Fast path, as in boundary.py section 6: a share f of all stake, online, votes once per height on a separate way, read at each slot's support cutoff and includable 4 s or 16 s later; the rest on the regular path at k = 3, R = 32, p = 0.95, with the reference's source rule:
 

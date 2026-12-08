@@ -314,6 +314,15 @@ def coupled():
           f"hop with a last merge of 2 inputs: "
           + ", ".join(f"{(block - m2 - (early + t1400 * sigs / tr.BENCH + t_merge)) / 2:.1f} s on the {name}"
                       for name, (t1400, t_merge) in tr.MACHINES.items()) + ".")
+    print("\nOne hop instead of two (Yann, 2026-12-08: anyone can merge an aggregation subnet's leaf proofs, and 4 "
+          "selected nodes propagate the merge). A proposer on that subnet merges its 16 leaf proofs itself, so only the "
+          "leaf proofs travel. It proves the head votes when they are in, at the support cutoff, merges 16 -> 1 when "
+          f"the leaf proofs are in, and adds the head votes in a last merge of 2 inputs, {m2:g} s. The largest hop that "
+          "still keeps k = 3, with the proposer on the same machine as the leaf aggregators: "
+          + ", ".join(f"{block - m2 - t_merge - (cutoff + t1400 * sigs / tr.BENCH) if support + t1400 * 512 / tr.BENCH + t_merge + m2 <= block else 0.0:.1f} s on the {name}"
+                      for name, (t1400, t_merge) in tr.MACHINES.items())
+          + ". A proposer that takes the full proof from one of the 4 selected nodes has the two hops of the table "
+          "above.")
     print(f"\nTransfers on EIP-7870 links (50/15 Mbit/s): an intermediate aggregator's 16 leaf proofs, "
           f"{16 * 303_018 / 1e6:.2f} MB, take {16 * 303_018 * 8 / 50e6:.2f} s per copy to download; a leaf aggregator "
           f"needs {303_018 * 8 * 8 / 15e6:.2f} s to send its proof to 8 peers.\n")
@@ -451,6 +460,21 @@ def source_rule():
         r95, r67 = finality(32, F(95, 100), 3, delta=delta), finality(32, F(67, 100), 3, delta=delta)
         print(f"| {name} | {r95['mean']:.2f}, {r95['fin'] * SLOT_S:.0f} s | {r67['mean']:.2f}, "
               f"{r67['fin'] * SLOT_S:.0f} s | {r95['share']:.1%} | {r95['stale']:.1%} |")
+    print()
+    r95 = finality(32, F(95, 100), 3)
+    two, wait = 2 * r95["mean"], r95["fin"] - 2 * r95["mean"]
+    g_two, g_wait = 2 * 32, GASPER_FINALITY_SLOTS - 2 * 32
+    print("The mean over blocks, in its two parts (Yann, 2026-12-08, on Gasper's 16 minutes: \"the 16 minutes come "
+          "from the inclusion delay\"). A block waits for the next target, or in Gasper for the next checkpoint, and "
+          "is final two heights, or two epochs, after that:\n")
+    print("| | Mean wait for the next target or checkpoint | Two heights or epochs after it | Mean from a block to "
+          "finality |")
+    print("|---|---:|---:|---:|")
+    print(f"| the strawman's regular path, R = 32, k = 3, p = 0.95 | {wait:.1f} slots = {wait * SLOT_S:.0f} s | "
+          f"{two:.0f} slots = {two * SLOT_S:.0f} s | {r95['fin']:.1f} slots = {r95['fin'] * SLOT_S:.0f} s |")
+    print(f"| Gasper today (boundary.md section 6) | {g_wait:.1f} slots = {g_wait * SLOT_S:.0f} s | "
+          f"{g_two} slots = {g_two * SLOT_S} s | {GASPER_FINALITY_SLOTS:.1f} slots = "
+          f"{GASPER_FINALITY_SLOTS * SLOT_S:.0f} s |")
     print()
     print("Fast path, as in boundary.py section 6: a share f of all stake, online, votes once per height on a separate "
           "way, read at each slot's support cutoff and includable 4 s or 16 s later; the rest on the regular path at "

@@ -38,7 +38,7 @@ README = [
     ('research/strawman/write-up-as-sent.md', 52, 52, "we cannot pipeline the first and last subround of the regular path - but only in the case where finality didn't advance before the end of the regular round"),
     ('research/strawman/write-up-updated.md', 41, 41, '64 subnets (Future research: consider 256)'),
     ('posts/README.md', 8, 8, 'and with 400 to 600 with disciplined IWANT and batch publishing'),
-    ('posts/pq-gasper-on-gossipsub.md', 78, 78, 'If EIP-7870 nodes keep joining two backbone subnets as today, the budget per subnet nearly halves.'),
+    ('posts/pq-gasper-on-gossipsub.md', 71, 71, 'If EIP-7870 nodes keep joining two backbone subnets as today, the budget per subnet nearly halves.'),
     ('personal/sukun/pollinate-sim-results.md', 78, 78, 'One run and one topology for each column.'),
     ('personal/sukun/pollinate-sim-results.md', 79, 79, 'All nodes are in the subnet, and 80% of them are home nodes.'),
     ('research/strawman/write-up-updated.md', 23, 23, 'Approach: POLLINATE - or tuned gossipsub'),

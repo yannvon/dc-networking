@@ -27,6 +27,11 @@ COMMITTEE_BITS = COMMITTEES_PER_ROUND // 8   # AttestationCommitteeBits, a 2,048
 ROUND_EPOCH = 8 + 8                   # Attestation.round and .epoch
 ADDRESS = 3                           # the agent's (subround, committee) or (subround) address for one entry, bytes
 
+# section 6, added 2026-12-08
+CAPS_KIB = (16, 32, 64)               # Yann's outline of 2026-12-08: "Bitfield constraint - to say 16kB or 64kB"; 32 is section 1's
+LEAF_COMMITTEES = 4                   # a leaf aggregator proves 4 vote subnets, one committee each (README 3.4)
+MAX_ATTESTATIONS_ELECTRA = 8          # today: ethereum/consensus-specs master at 5b3e787 (2026-12-07), specs/electra/beacon-chain.md L324
+
 
 def cap_bytes(subrounds, kb=KIB):
     return max(8 * 128 * kb // subrounds, 16 * kb)
@@ -166,9 +171,97 @@ def section_reference_fit():
     print()
 
 
+def joint_fit(n, per_data, cap):
+    """The most attestation data that n validators can split evenly over under a cap, coded jointly: per attestation
+    data its data and address, and log2(d) bits per validator to say which of the d it signed."""
+    if per_data > cap:
+        return 0
+    d = 1
+    while (d + 1) * per_data + n * math.log2(d + 1) / 8 <= cap:
+        d += 1
+    return d
+
+
+def separate_fit(n, per_data, cap):
+    """The same with one bitfield per attestation data, each at its own floor."""
+    d = 0
+    while (d + 1) * per_data + separate_floor_bytes(n, (1 / (d + 1),) * (d + 1)) <= cap:
+        d += 1
+    return d
+
+
+def exact_bytes(n, counts):
+    """What an enumerative code needs: log2 of the number of ways to pick groups of the given sizes among n
+    validators (the rest absent), in bytes."""
+    rest = n - sum(counts)
+    bits = (math.lgamma(n + 1) - sum(math.lgamma(c + 1) for c in (*counts, rest))) / math.log(2)
+    return bits / 8
+
+
+def section_scopes():
+    """Added 2026-12-08 by an agent, for item 5 of Yann's outline of that day (../post-outline-as-sent.md L13):
+    caps of 16 and 64 kB, and how many attestation data they carry in each of his three scopes. The joint code and
+    the enumerative sizes were added the same day, after his reply in the thread: "I don't care about raw bitfields,
+    if there are many different attesation data, it also means bitfield is sparse and can be compressed, no?" and
+    "best compression seems to do better than what you have?"."""
+    R = 32
+    per_slot = COMMITTEES_PER_ROUND // R
+    forked = (0.90,) + (0.01,) * 7
+    print("# 6. Caps of 16, 32 and 64 KiB against the three scopes (Yann, 2026-12-08), 32-slot rounds")
+    print('Yann: "We encode bitfiled by (slot, committe_index) tuples (for sinlge committees concatenated, e.g., 4 for a basic '
+          'aggregator, or (slot, _) for all committees, or (round, _) for entire round bitfield." An entry is one attestation data '
+          f"({DATA} B), one address per bitfield ({ADDRESS} B, the agent's) and the bits. kB is taken as KiB, as in section 1; "
+          f"32 KiB is section 1's cap at 32-slot rounds. A leaf (basic) aggregator proves {LEAF_COMMITTEES} of a slot's {per_slot} committees")
+    print(f"today's beacon chain: 1 attestation data per aggregate on the network and at most {MAX_ATTESTATIONS_ELECTRA} per block "
+          f"(MAX_ATTESTATIONS_ELECTRA); the reference: at most {MAX_ATTESTATIONS_PQ} per block (MAX_ATTESTATIONS_PQ)")
+    for V in V_LIST:
+        committee, slot = V / COMMITTEES_PER_ROUND, V / R
+        bits_c, bits_s, bits_r = math.ceil(math.ceil(committee) / 8), math.ceil(slot / 8), math.ceil(V / 8)
+        one = DATA + ADDRESS + bits_c
+        leaf = DATA + LEAF_COMMITTEES * (ADDRESS + bits_c)
+        whole_slot = DATA + ADDRESS + bits_s
+        whole_round = DATA + ADDRESS + bits_r
+        single = DATA + ADDRESS + math.ceil(math.ceil(math.log2(committee)) / 8)
+        fork = separate_floor_bytes(slot, forked) + 8 * (DATA + ADDRESS)
+        fork_joint = floor_bytes(slot, *forked) + 8 * (DATA + ADDRESS)
+        leaf_n = LEAF_COMMITTEES * committee
+        leaf_data = DATA + LEAF_COMMITTEES * ADDRESS
+        print(f"V = {V:,}: raw bits of a committee {bits_c} B, of a slot {bits_s:,} B, of the round {bits_r:,} B; "
+              f"an entry with raw bits: one committee {one} B, a leaf aggregator's {LEAF_COMMITTEES} committees {leaf} B, "
+              f"a slot {whole_slot:,} B, the round {whole_round:,} B ({kib(whole_round)})")
+        for c in CAPS_KIB:
+            cap = c * KIB
+            split = separate_fit(slot, DATA + ADDRESS, cap)
+            print(f"  cap {c} KiB, attestation data carried with raw bits: {cap // one} of one committee each; "
+                  f"{cap // leaf} of a leaf aggregator's {LEAF_COMMITTEES} committees; {cap // (per_slot * one)} for every one of a "
+                  f"slot's {per_slot} committees, addressed by committee; {cap // whole_slot} of a whole slot; {cap // whole_round} of "
+                  f"the whole round. At the entropy floor, one bitfield per attestation data: a slot split evenly over up to {split}; "
+                  f"a forked slot (8 attestation data: 90 % + 7 x 1 %, 3 % absent) takes {fork / cap * 100:.0f} % of the cap. "
+                  f"Single votes, each with its own data ({single} B): {cap // single}")
+            print(f"  cap {c} KiB, compressed, votes split evenly and coded jointly (in brackets: one bitfield per attestation "
+                  f"data): a leaf aggregator's {LEAF_COMMITTEES} committees over up to {joint_fit(leaf_n, leaf_data, cap)} "
+                  f"({separate_fit(leaf_n, leaf_data, cap)}) attestation data; a whole slot over up to "
+                  f"{joint_fit(slot, DATA + ADDRESS, cap)} ({split}). A forked slot (8 attestation data: 90 % + 7 x 1 %, "
+                  f"3 % absent), coded jointly: {kib(fork_joint)}, {fork_joint / cap * 100:.0f} % of the cap")
+        floors = ", ".join(f"{p * 100:g} % voted: {kib(floor_bytes(V, p))}" for p in (0.70, 0.80, 0.90, 0.95, 0.99))
+        fits = []
+        for c in CAPS_KIB:
+            p = next(q for q in range(500, 1001) if DATA + ADDRESS + floor_bytes(V, q / 1000) <= c * KIB)
+            fits.append(f"{c} KiB from {p / 10:g} % voted")
+        print(f"  the round's bits for one attestation data, at the entropy floor: {floors} (raw: {kib(bits_r)}); "
+              f"with its data and address it fits " + ", ".join(fits))
+        even8 = (slot / 8,) * 8
+        print(f"  an enumerative code, which numbers the possible outcomes, stays within the floor: a slot split evenly over 8 "
+              f"attestation data takes {kib(exact_bytes(slot, even8))} against {kib(floor_bytes(slot, *(1 / 8,) * 7))}; "
+              f"the round at 95 % voted takes {kib(exact_bytes(V, (0.95 * V,)))} against {kib(floor_bytes(V, 0.95))}, "
+              f"at 70 % {kib(exact_bytes(V, (0.70 * V,)))} against {kib(floor_bytes(V, 0.70))}")
+    print()
+
+
 if __name__ == "__main__":
     section_cap()
     section_need()
     section_tight()
     section_worst()
     section_reference_fit()
+    section_scopes()
