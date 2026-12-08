@@ -7,12 +7,16 @@ this script. Python 3 standard library only, and a second run writes the same by
 
 Provenance: agent. Written on 2026-12-04 by an agent, at the request of the agent writing overview.md, updated the
 same day as the design text changed, and simplified the same day after Yann's review of overview.md, as that agent
-relayed it. No person has reviewed the figures, nor the readings of the sources below.
+relayed it. Changed on 2026-12-08 by an agent, after Yann's comments of that day on the draft of
+posts/pq-dc-strawman.md, which are quoted below word for word: round.svg lost its comparison with Gasper, tree.svg
+got a new right-hand part, and the description of time-budget.svg says which proposer it draws. No person has
+reviewed the figures, nor the readings of the sources below.
 
 Style as posts/charts/generate_charts.py: 760 px wide, its font stack, and its light and dark palettes, switched with
 prefers-color-scheme inside each SVG, so a plain Markdown image works on GitHub and on HackMD; without CSS the light
 palette is used. Blue (s1) is the PQ-DC strawman, orange (s2) is PQ Gasper. The three figures share one visual
 language, which a legend in each states: a light fill for what is on the network, a solid fill for proving or merging.
+In tree.svg, what comes after the block is paler and has dashed outlines, and its merge is drawn hollow.
 Each <desc> states every number its figure shows. Numbers are at 1,000,000 validators, 32-slot rounds and 12 s slots.
 
 time-budget.svg, "One cohort's votes, from signing to the block": in PQ Gasper fork choice needs the votes by 3 s, so
@@ -32,31 +36,52 @@ a vote has seconds to reach its aggregators; in the PQ-DC strawman it has a slot
   per hop: a leaf proof of 1,953 signatures in 5.0 s and a merge of 16 -> 1 in 4.00 s, so the full proof reaches the
   proposer by 29.0 s (section 7, the first table; 20.9 s with every aggregator on the 32-core EPYC). The figure
   leaves out the proposer's last merge, with the previous slot's head votes (README.md 3.1).
+- Which proposer that is. The bars have two hops: the leaf proofs to a node that merges them, and the full proof to
+  the proposer. Since Yann's comment of 2026-12-08, "only 4 selected nodes can propagate the merge (of course anyone
+  can merge=", that is a proposer that takes the full proof from a selected node. A proposer that merges the leaf
+  proofs itself has one hop, and leaves them up to 8.8 s to arrive on a staking mini PC (section 7, "One hop instead
+  of two"). The drawing does not show that case, and its <desc> states both. The pipeline figure of
+  posts/charts/strawman_figures.py draws the one-hop case.
 
-tree.svg, "The aggregation tree": the strawman's tree, 64 vote subnets, 4 aggregation subnets and a global topic.
+tree.svg, "The aggregation tree": the strawman's tree, 64 vote subnets, 4 aggregation subnets, the block of slot
+s + 3 and, after it, a global topic.
 - research/strawman/README.md 3.4, research/strawman/results/round-length.md section 7, and
   research/strawman/results/tree.txt sections 1 and 2, "Option 2 with k = 4" at 32-slot rounds: 64 vote subnets; 16
   leaf aggregators per aggregation subnet, each proving 4 vote subnets, so each aggregation subnet holds one full
   cover and every vote has 4 aggregators, one per aggregation subnet. On each aggregation subnet the 16 leaf proofs
-  are merged into one full proof, 16 -> 1, which goes to the global topic: one full proof per aggregation subnet in
-  the good case. Past proposer i re-merges the leaf proofs of aggregation subnet i mod 4 when no full proof on the
-  topic covers them, which the figure calls filling gaps. A weak proposer reads the global topic and one aggregation
-  subnet, a strong one reads all four; the block holds one proof.
+  are merged into one full proof, 16 -> 1.
+- From there on the figure follows Yann's comments of 2026-12-08 on the draft of posts/pq-dc-strawman.md, as
+  sections 3 and 4 of that post now have them. Who merges: "only 4 selected nodes can propagate the merge (of course
+  anyone can merge=". What the block of slot s + 3 holds, one full proof: "importantly, that proof can already
+  contain all attestations of the slot in the good case. The 4 subnets give redundancy". Its proposer: "it has no
+  aggregation subnet intriniscally, but can slecte between 0 and 4". The merge of the four full proofs into the best
+  aggregate, 4 -> 1 and voluntary: "no, that's only for the global topic, that comes after slot s+3". So the global
+  topic and that merge are drawn after the block, behind a dashed line, paler and with dashed outlines, and are
+  labelled as after slot s + 3 and off the critical path. The best aggregate is there for whoever missed votes, such
+  as a later proposer. The figure of 2026-12-04 sent every full proof to the global topic before the block, had past
+  proposers fill gaps there, and had a weak proposer read the topic and one aggregation subnet and a strong one all
+  four. All of that is gone.
 
 round.svg, "A round of 32 slots": one cohort per slot, heights that float, and the fast path, later.
 - research/strawman/results/round-length.md sections 5 and 8: k = 3 at 12 s slots, with the reference's source rule
   (a block is an FG source from the support cutoff of the slot after it): 26 slots per height and 774 s from a block
   to finality at 95 % participation, drawn as "about 13 minutes". A height needs 23 cohorts at 95 % (2/3 of 32 slots'
   votes). A height opened in the block of slot 1 is first voted for by the cohort of slot 2, and the 23rd cohort from
-  there, slot 24's, is in the block of slot 27: the next height opens after slot 26. Gasper today, 954 s, "about 16
-  minutes": research/strawman/results/boundary.md section 6. The fast path with 70 % of the stake on it, section 8:
-  a height every 2 slots and 54 s from a block to finality if fast aggregates are includable 4 s after the support
-  cutoff, every 3 slots and 84 s if they need 16 s, drawn as "about 1 to 1.5 minutes". Carrying the same votes faster
-  saves 2 slots per height, 24 against 26 (section 8). The fast path itself: research/strawman/README.md 3.7. Its
-  subnet, "for example 10 Gbit/s": README.md, "In short", and Yann's updated write-up,
-  research/strawman/write-up-updated.md L78, "in a say 10Gbit/s fast path subnet". From Yann's review of overview.md
-  on 2026-12-04, as relayed: the 10 Gbit/s is an example, and once the fast path carries a vote every slot the regular
-  path is the fallback.
+  there, slot 24's, is in the block of slot 27: the next height opens after slot 26. The 774 s are a mean over
+  blocks, and the figure says so: a block waits 150 s on average for the next target and is final two heights,
+  624 s, after it (section 8, "The mean over blocks, in its two parts").
+- Until 2026-12-08 the figure set its 13 minutes "against about 16 minutes for Gasper today", 954 s. The round
+  figure in the draft of posts/pq-dc-strawman.md ended on the same comparison, "A block is final about 13 minutes
+  after it is proposed, against about 16 for Gasper today." Yann on that sentence, 2026-12-08: "Also remove the last
+  sentence, its' wrong: gasper finalizes in 13 minutes also, the 16 minutes come from the inclusion delay." So this
+  figure gives the strawman's time alone, and overview.md compares like for like, with the numbers of section 8.
+- The fast path with 70 % of the stake on it, section 8: a height every 2 slots and 54 s from a block to finality if
+  fast aggregates are includable 4 s after the support cutoff, every 3 slots and 84 s if they need 16 s, drawn as
+  "about 1 to 1.5 minutes". Carrying the same votes faster saves 2 slots per height, 24 against 26 (section 8). The
+  fast path itself: research/strawman/README.md 3.7. Its subnet, "for example 10 Gbit/s": README.md, "In short", and
+  Yann's updated write-up, research/strawman/write-up-updated.md L78, "in a say 10Gbit/s fast path subnet". From
+  Yann's review of overview.md on 2026-12-04, as relayed: the 10 Gbit/s is an example, and once the fast path carries
+  a vote every slot the regular path is the fallback.
 """
 
 import math
@@ -93,18 +118,21 @@ SUPPORT_CUTOFF = bps(5000)   # SUPPORT_CUTOFF_BPS, specs/_features/eip8453/fork-
 SEND = 4.0                   # votes sent within 4 s of the support cutoff
 AGG_CUTOFF = 18.0            # the leaf aggregators' cutoff, a slot after the support cutoff
 LEAF, MERGE = 5.0, 4.0       # a leaf proof of 1,953 signatures and a merge of 16 -> 1 on a staking mini PC
-HOP = 1.0                    # per hop
+HOP = 1.0                    # per hop, a budget; a proposer that takes the full proof from a selected node has two
+ONE_HOP = 8.8                # the one hop of a proposer that merges the leaf proofs itself: the most it can leave them
+                             # on a staking mini PC (section 7, "One hop instead of two")
 
 # The tree, README.md 3.4, round-length.md section 7 and tree.txt sections 1 and 2
 VOTE_SUBNETS = 64
 AGG_SUBNETS = 4
 LEAVES = 16                  # leaf aggregators per aggregation subnet, each proving 64 / 16 = 4 vote subnets
+SELECTED = 4                 # nodes per aggregation subnet that propagate its full proof (Yann, 2026-12-08)
 
-# The round, round-length.md sections 5 and 8, boundary.md section 6 for Gasper
+# The round, round-length.md sections 5 and 8
 ROUND = 32                   # slots
 K = 3                        # a cohort is in the block k slots after its own
 P = 0.95                     # participation
-TO_FINAL, TO_FINAL_GASPER = 774, 954   # s from a block to finality: the regular path at 95 %, Gasper today
+TO_FINAL = 774               # s from a block to finality on the regular path at 95 %, as a mean over blocks
 FAST = (54, 84)              # s from a block to finality on the fast path, with a height every
 FAST_HEIGHT = (2, 3)         # 2 or 3 slots
 FAST_SHARE = 70              # % of the stake on the fast path, for those
@@ -231,7 +259,8 @@ def time_budget():
     prove = AGGREGATE_DUE - CUTOFF                                      # 2.4 s
     gasper_block = INCLUSION_DELAY * SLOT
     gasper = [(VOTE_DUE, CUTOFF + last, "net"), (CUTOFF + last, AGGREGATE_DUE + last, "cpu")]
-    # PQ-DC strawman, at a staking mini PC's times
+    # PQ-DC strawman, at a staking mini PC's times, for a proposer that takes the full proof from a selected node:
+    # two hops, the leaf proofs to that node and the full proof to the proposer
     leaf_ready = AGG_CUTOFF + LEAF + HOP
     full_ready = leaf_ready + MERGE + HOP
     dc_block = math.ceil(full_ready / SLOT) * SLOT
@@ -301,9 +330,12 @@ def time_budget():
             f"{SUPPORT_CUTOFF + SEND:g} s into slot i and have {reach_dc[0]:g} to {reach_dc[1]:g} s to reach the leaf "
             f"aggregators, who stop collecting at a cutoff at {AGG_CUTOFF:g} s; then a slot to prove and merge, drawn "
             f"at a staking mini PC's times with {HOP:g} s per hop and done by {full_ready:g} s; the block of slot "
-            f"i+{int(dc_block / SLOT)}, at {dc_block:g} s, includes them. Two thinner rows below show the cohorts of "
-            f"slots i+1 and i+2, 12 and 24 s later: a new cohort every slot, three in flight. A light fill is on the "
-            f"network, a solid fill is proving or merging.")
+            f"i+{int(dc_block / SLOT)}, at {dc_block:g} s, includes them. That is a proposer that takes the full "
+            f"proof from a selected node, with two hops: the leaf proofs to that node, then the full proof to the "
+            f"proposer. A proposer that merges the leaf proofs itself has one hop, and on a staking mini PC it leaves "
+            f"them up to {ONE_HOP:g} s to arrive; the figure does not draw it. Two thinner rows below show the "
+            f"cohorts of slots i+1 and i+2, 12 and 24 s later: a new cohort every slot, three in flight. A light fill "
+            f"is on the network, a solid fill is proving or merging.")
     return svg(ky + 18, "One cohort's votes, from signing to the block: PQ Gasper against the PQ-DC strawman", desc,
                body)
 
@@ -311,18 +343,28 @@ def time_budget():
 def tree():
     gx, gy, pitch, cell = 24, 64, 17, 13      # the 8 x 8 grid of vote subnets
     hi = (7, 7)                               # the highlighted vote subnet: column 8, row 8
-    bx, top, gap = 236, 70, 48                # the aggregation subnets: left edge, first top, pitch
+    bx, top, gap = 212, 70, 48                # the aggregation subnets: left edge, first top, pitch
     rad, step = 5, 13                         # their leaf aggregators, two rows of 8
-    gtx, gtw = 462, 14                        # the global topic
+    px, pw = 420, 12                          # the full proofs, one per aggregation subnet: left edge, side
+    kx, kw = 475, 36                          # the block: left edge, side
+    cut = 578                                 # the dashed line after the block
+    lx = cut + 12                             # the left edge of what comes after it
+    late = ' fill-opacity="0.15" stroke-dasharray="3 3"'   # after the block: a paler fill and a dashed outline
     tops = [top + k * gap for k in range(AGG_SUBNETS)]
     mids = [t + 13 for t in tops]
+    gm = (mids[0] + mids[-1]) / 2
     side = math.isqrt(VOTE_SUBNETS)
+    ly = gy + side * pitch + 18               # the first line under the grid
+    notes = [ly + 40 + 16 * i for i in range(4)]   # the baselines of the notes under the other columns
     body = [text(gx, 28, f"{VOTE_SUBNETS} vote subnets", 13.5, "ink", 600),
             text(bx, 28, f"{AGG_SUBNETS} aggregation subnets", 13.5, "ink", 600),
             text(bx, 46, f"{LEAVES} leaf aggregators each", 12, "ink2"),
-            text(gtx, 28, "Global topic", 13.5, "ink", 600),
-            text(gtx, 46, "one full proof per aggregation subnet", 12, "ink2"),
-            rect(gtx, mids[0] - 12, gtw, mids[-1] - mids[0] + 24, "s1", extra=NET)]
+            text(px, 28, f"Block of slot s + {K}", 13.5, "ink", 600),
+            text(px, 46, "holds one full proof", 12, "ink2"),
+            line(cut, 16, cut, notes[-1] + 8, "muted", 1, "3 3"),
+            text(lx, 28, "Global topic", 13.5, "ink2", 600),
+            text(lx, 46, f"after slot s + {K},", 12, "ink2"),
+            text(lx, 62, "off the critical path", 12, "ink2")]
 
     for r in range(side):
         for c in range(side):
@@ -331,9 +373,10 @@ def tree():
                              NET + (' stroke-width="2"' if on else "")))
     hx, hy = gx + hi[0] * pitch + cell, gy + hi[1] * pitch + cell / 2   # right edge of the highlighted subnet
 
-    # each aggregation subnet: its leaf aggregators, the vote's own in ink, then the merge 16 -> 1, whose full proof
-    # goes to the global topic
+    # each aggregation subnet: its leaf aggregators, the vote's own in ink, then the merge 16 -> 1 into its full
+    # proof, which the selected nodes propagate
     cx0 = bx + rad + 1
+    jx = px + pw + 12                         # where the lines from the full proofs join
     for t, ty in zip(tops, mids):
         for j in range(LEAVES):
             body.append(f'<circle cx="{n(cx0 + (j % 8) * step)}" cy="{n(t + 6 + (j // 8) * 14)}" r="{rad}" '
@@ -341,43 +384,68 @@ def tree():
         tx = cx0 + 8 * step - 2
         body += [f'<polygon points="{n(tx)},{n(ty - 7)} {n(tx + 12)},{n(ty)} {n(tx)},{n(ty + 7)}" {paint("s1")}/>',
                  text(tx + 18, ty + 4.5, f"{LEAVES} → 1", 12.5, "ink", 600),
-                 arrow(tx + 66, ty, gtx - 1, ty, "s1"),
+                 arrow(tx + 66, ty, px - 1, ty, "s1"),
+                 rect(px, ty - pw / 2, pw, pw, "s1", extra=NET),
+                 line(px + pw + 2, ty, jx, ty, "ink2", 1.25),
                  line(hx + 1, hy, cx0 - rad - 1, t + 6, "ink", 1.25)]
-    gm = (mids[1] + mids[2]) / 2
-    body += [arrow(gtx + gtw + 34, gm, gtx + gtw + 2, gm, "ink2"),
-             text(gtx + gtw + 40, gm + 4.5, "past proposers fill gaps", 12, "ink2")]
+
+    # the block of slot s + 3 holds one of the four full proofs
+    body += [line(jx, mids[0], jx, mids[-1], "ink2", 1.25),
+             arrow(jx, gm, kx - 2, gm, "ink2"),
+             rect(kx, gm - kw / 2, kw, kw, "surface", "ink", ' stroke-width="1.5"'),
+             rect(kx + (kw - pw) / 2, gm - pw / 2, pw, pw, "s1", extra=NET)]
+
+    # after the block, paler and dashed: the four full proofs again, the voluntary merge 4 -> 1, drawn hollow, and
+    # the best aggregate on the global topic
+    qx, mx, gtx, gtw, best = lx + 2, lx + 28, 706, 26, 14
+    qj = qx + pw + 8                          # where the lines from these full proofs join
+    for ty in mids:
+        body += [rect(qx, ty - pw / 2, pw, pw, "s1", "s1", late), line(qx + pw + 1, ty, qj, ty, "s1")]
+    body += [line(qj, mids[0], qj, mids[-1], "s1", 1, "3 3"),
+             line(qj, gm, mx, gm, "s1"),
+             f'<polygon points="{n(mx)},{n(gm - 7)} {n(mx + 12)},{n(gm)} {n(mx)},{n(gm + 7)}" stroke-width="1.25" '
+             f'{paint("surface", "s1")}/>',
+             text(mx + 18, gm + 4.5, f"{AGG_SUBNETS} → 1", 12.5, "ink2", 600),
+             arrow(mx + 58, gm, gtx - 2, gm, "s1", 1.25, "3 3"),
+             rect(gtx, mids[0] - 12, gtw, mids[-1] - mids[0] + 24, "s1", "s1", late),
+             rect(gtx + (gtw - best) / 2, gm - best / 2, best, best, "s1", extra=NET)]
 
     # under the grid: what the highlight means
-    ly = gy + side * pitch + 18
     body += [text(gx + side * pitch - 4, ly, "one vote's subnet", 12, "ink", 600, "end"),
              text(gx, ly + 24, "every vote has", 12, "ink"),
              text(gx, ly + 40, f"{AGG_SUBNETS} aggregators, one per", 12, "ink"),
              text(gx, ly + 56, "aggregation subnet", 12, "ink")]
 
-    # who reads what, and the block
-    wy, sy = ly + 92, ly + 114                # the two proposers' baselines
-    jx = 480                                  # where their lines join
-    my = (wy + sy) / 2 - 4.5
-    body += [rich(gx, wy, [("Weak proposer ", "ink", 600),
-                           ("reads the global topic and 1 aggregation subnet", "ink2", 400)], 12.5),
-             rich(gx, sy, [("Strong proposer ", "ink", 600),
-                           (f"reads all {AGG_SUBNETS} aggregation subnets", "ink2", 400)], 12.5),
-             line(466, wy - 4.5, jx, wy - 4.5, "ink2", 1.25), line(370, sy - 4.5, jx, sy - 4.5, "ink2", 1.25),
-             line(jx, wy - 4.5, jx, sy - 4.5, "ink2", 1.25), arrow(jx, my, jx + 28, my, "ink2"),
-             rich(jx + 36, my + 4.5, [("Block: ", "ink", 600), ("one proof", "ink", 400)], 13)]
-    ky = sy + 36
+    # under the other columns: who merges, what the block holds and who proposes it, and what the global topic is for
+    body += [rich(bx, notes[0], [(f"{LEAVES} → 1: ", "ink", 600), ("anyone can merge,", "ink2", 400)]),
+             text(bx, notes[1], f"{SELECTED} selected nodes propagate", 12, "ink2"),
+             text(bx, notes[2], "the full proof;", 12, "ink2"),
+             text(bx, notes[3], f"the {AGG_SUBNETS} subnets give redundancy", 12, "ink2"),
+             text(px, notes[0], "in the good case it holds", 12, "ink2"),
+             text(px, notes[1], "all the slot's votes;", 12, "ink2"),
+             text(px, notes[2], f"its proposer joins 0 to {AGG_SUBNETS}", 12, "ink2"),
+             text(px, notes[3], "aggregation subnets", 12, "ink2"),
+             text(lx, notes[0], "voluntary: the best", 12, "ink2"),
+             text(lx, notes[1], "aggregate, for whoever", 12, "ink2"),
+             text(lx, notes[2], "missed votes, such as", 12, "ink2"),
+             text(lx, notes[3], "a later proposer", 12, "ink2")]
+    ky = notes[-1] + 34
     body += legend(456, ky)
 
     desc = (f"Left: the {VOTE_SUBNETS} vote subnets as an 8 by 8 grid of light squares. One vote's subnet is outlined, "
             f"with lines to its {AGG_SUBNETS} aggregators: every vote has {AGG_SUBNETS} aggregators, one per "
             f"aggregation subnet. Middle: {AGG_SUBNETS} aggregation subnets of {LEAVES} leaf aggregators each, drawn "
-            f"as solid dots; on each, the leaf proofs are merged {LEAVES} to 1, and an arrow takes the full proof to "
-            f"the global topic, a light bar: one full proof per aggregation subnet. Past proposers fill gaps there. "
-            f"Below: a weak proposer reads the global topic and 1 aggregation subnet, a strong proposer reads all "
-            f"{AGG_SUBNETS} aggregation subnets, and both lead to the block, which holds one proof. A light fill is on "
-            f"the network, a solid fill is proving or merging.")
-    return svg(ky + 18, f"The aggregation tree: {VOTE_SUBNETS} vote subnets, {AGG_SUBNETS} aggregation subnets "
-               "and a global topic", desc, body)
+            f"as solid dots; on each, the leaf proofs are merged {LEAVES} to 1 into one full proof, a light square: "
+            f"anyone can merge, and {SELECTED} selected nodes propagate the full proof; the {AGG_SUBNETS} subnets "
+            f"give redundancy. A bracket joins the {AGG_SUBNETS} full proofs, and an arrow leads from it to the block "
+            f"of slot s + {K}, a box that holds one full proof: in the good case it holds all the slot's votes. Its "
+            f"proposer joins 0 to {AGG_SUBNETS} aggregation subnets. Right of a dashed line, paler and with dashed "
+            f"outlines: the global topic, after slot s + {K} and off the critical path. The {AGG_SUBNETS} full proofs "
+            f"are drawn again and merged {AGG_SUBNETS} to 1, a voluntary merge drawn hollow, into the best aggregate, "
+            f"which is on the global topic for whoever missed votes, such as a later proposer. A light fill is on the "
+            f"network, a solid fill is proving or merging.")
+    return svg(ky + 18, f"The aggregation tree: {VOTE_SUBNETS} vote subnets, {AGG_SUBNETS} aggregation subnets, the "
+               f"block of slot s + {K} and, after it, a global topic", desc, body)
 
 
 def round_figure():
@@ -402,8 +470,7 @@ def round_figure():
 
     body = [text(24, 28, "Regular path", 13.5, "ink", 600),
             text(24, 47, f"about {minutes(TO_FINAL):g} minutes from a block to finality at {P * 100:g} % "
-                         f"participation, against about {minutes(TO_FINAL_GASPER):g} minutes for Gasper today",
-                 12, "ink2")]
+                         "participation, as an average over blocks", 12, "ink2")]
     # the round
     rx0, rx1 = start(1), start(ROUND + 1)
     mid, gap = (rx0 + rx1) / 2, 112           # gap: half the room left for the label
@@ -449,7 +516,7 @@ def round_figure():
     body += legend(WIDTH - 24 - 116, ky, ("net",))
 
     desc = (f"Regular path: about {minutes(TO_FINAL):g} minutes from a block to finality at {P * 100:g} % "
-            f"participation, against about {minutes(TO_FINAL_GASPER):g} minutes for Gasper today. A round of "
+            f"participation, as an average over blocks. A round of "
             f"{ROUND} slots, {ROUND * SLOT / 60:g} minutes: a row of blocks, one at the start of each slot, and "
             f"below it the votes of one cohort per slot, with the slots numbered 1 to {ROUND} (every fourth "
             f"labelled), then the next round. Arrows take the votes of the cohorts of slots 1 to 4 and {ROUND - 2} "
